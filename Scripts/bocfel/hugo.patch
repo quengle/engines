@@ -1,0 +1,164 @@
+diff --git a/source/heheader.h b/source/heheader.h
+index 4dad7f9..2efb141 100644
+--- a/source/heheader.h
++++ b/source/heheader.h
+@@ -970,6 +970,9 @@ char *GetText(long textaddr);
+ char *GetWord(unsigned int a);
+ void HandleTailRecursion(long addr);
+ void InitGame(void);
++/* quengle autosave (herun.c) */
++extern char quengle_resuming;
++void quengle_autosave(void);
+ void LoadGame(void);
+ void ParseCommandLine(int argc, char *argv[]);
+ void PassLocals(int n);
+diff --git a/source/hemisc.c b/source/hemisc.c
+index 3097645..f98cf6b 100644
+--- a/source/hemisc.c
++++ b/source/hemisc.c
+@@ -1032,6 +1032,9 @@ void Flushpbuffer()
+ void GetCommand(void)
+ {
+ 	char a[256];
++
++	/* quengle: the game's state to the autosave before each command (herun.c) */
++	quengle_autosave();
+ #ifdef USE_TEXTBUFFER
+ 	int start, width, i, y;
+ #endif
+@@ -1273,7 +1276,9 @@ void InitGame(void)
+ 	DebugRunRoutine((long)initaddr*address_scale);
+ #else
+ 	PassLocals(0);
+-	RunRoutine((long)initaddr*address_scale);
++	/* quengle: continuing from the autosave skips init (title screens, menus); RunGame restores instead */
++	if (!quengle_resuming)
++		RunRoutine((long)initaddr*address_scale);
+ #endif
+ 
+ 	ret = 0;
+diff --git a/source/heres.c b/source/heres.c
+index ada9197..c923897 100644
+--- a/source/heres.c
++++ b/source/heres.c
+@@ -329,6 +329,10 @@ Identified:
+ 	environment variables "HUGO_...", not actual on-disk directories).
+ */
+ 
++#if defined (QUENGLE_RESOURCES)
++HUGO_FILE quengle_open_resource(char *filename, char *resname, long *length);
++#endif
++
+ long FindResource(char *filename, char *resname)
+ {
+ 	char resource_in_file[MAX_RES_PATH];
+@@ -356,6 +360,17 @@ long FindResource(char *filename, char *resname)
+ 	if (!strcmp(filename, ""))
+ 		goto NotinResourceFile;
+ 
++#if defined (QUENGLE_RESOURCES)
++	/* quengle: ask the display for just this resource (read in place, by range) instead of opening the whole
++	   resourcefile as a glk stream, which reads all of it into memory: Cryptozookeeper's music file is 500 MB.
++	   resource_file is then a memory stream over the resource alone, positioned at its start */
++	strupr(filename);
++	resource_file = quengle_open_resource(filename, resname, &reslength);
++	if (resource_file)
++		return reslength;
++	var[system_status] = STAT_NORESOURCE;
++	goto NotinResourceFile;
++#endif
+ 
+ 	/* Open the resourcefile */
+ 	strupr(filename);
+diff --git a/source/herun.c b/source/herun.c
+index 6b1900b..1dc12f0 100644
+--- a/source/herun.c
++++ b/source/herun.c
+@@ -29,6 +29,47 @@ char override_full = 0;
+ 
+ char game_reset = false;		/* for restore, undo, etc. */
+ 
++/* quengle: autosave. the game's state goes to this file (the host keeps it, see bocfelDialog in host.js) before
++   each command; a continue restores it in place of running init, then waits for the next command, as palmos's
++   AutoResume does. the screen comes back from the host's replay */
++#include "glk.h"
++#include "glkstart.h"
++int SaveGameData(void);
++int RestoreGameData(void);
++static const char *quengle_autosave_path = "/autosave/hugo.sav";
++char quengle_resuming = false;
++
++static strid_t quengle_autosave_stream(glui32 mode)
++{
++	frefid_t fref = glkunix_fileref_create_by_name_uncleaned(fileusage_SavedGame | fileusage_BinaryMode,
++		(char *)quengle_autosave_path, 0);
++	strid_t s = NULL;
++	if (!fref) return NULL;
++	if (mode == filemode_Write || glk_fileref_does_file_exist(fref))
++		s = glk_stream_open_file(fref, mode, 0);
++	glk_fileref_destroy(fref);
++	return s;
++}
++
++void quengle_autosave(void)
++{
++	if (save) return;	/* a save or restore of the game's own is under way */
++	if (!(save = quengle_autosave_stream(filemode_Write))) return;
++	SaveGameData();
++	glk_stream_close(save, NULL);
++	save = NULL;
++}
++
++static int quengle_restore(void)
++{
++	int ok;
++	if (!(save = quengle_autosave_stream(filemode_Read))) return 0;
++	ok = RestoreGameData();
++	if (save) glk_stream_close(save, NULL);
++	save = NULL;
++	return ok;
++}
++
+ struct CODE_BLOCK code_block[MAXSTACKDEPTH];
+ int stack_depth;
+ int tail_recursion = 0;
+@@ -208,6 +249,13 @@ RestartDebugger:
+ 
+ 	stack_depth = RESET_STACK_DEPTH;
+ 
++	/* quengle: is there an autosave to continue from? then InitGame leaves init out */
++	{
++		strid_t probe = quengle_autosave_stream(filemode_Read);
++		quengle_resuming = probe != NULL;
++		if (probe) glk_stream_close(probe, NULL);
++	}
++
+ 	InitGame();
+ 
+ 	undoptr = 0;
+@@ -215,6 +263,25 @@ RestartDebugger:
+ 	undoinvalid = 1;
+ 	undorecord = 0;
+ 
++	if (quengle_resuming)
++	{
++		quengle_resuming = false;
++		if (quengle_restore())
++		{
++			game_reset = true;
++			stack_depth = 0;
++			strcpy(errbuf, "");
++			strcpy(oops, "");
++			xverb = true;
++			full_buffer = 0;
++			remaining = 0;
++			goto FreshInput;
++		}
++		/* a bad autosave: start the game properly instead */
++		PassLocals(0);
++		RunRoutine((long)initaddr*address_scale);
++	}
++
+ Start:
+ 	stack_depth = 0;
+ 

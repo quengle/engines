@@ -1,0 +1,209 @@
+diff --git a/terps/bocfel/options.h b/terps/bocfel/options.h
+index 3c66ce1..a4ba4f8 100644
+--- a/terps/bocfel/options.h
++++ b/terps/bocfel/options.h
+@@ -52,13 +52,13 @@ struct Options {
+     std::optional<unsigned long> random_seed = std::nullopt;
+     std::optional<std::string> random_device = std::nullopt;
+ 
+-    bool autosave = false;
++    bool autosave = true; // quengle: emglken builds with ZTERP_NO_OPTIONS, so defaults are the only knob
+     bool skip_autorestore = false;
+     std::optional<std::string> autosave_directory = std::nullopt;
+-    bool autosave_librarystate = false;
++    bool autosave_librarystate = true; // quengle: our remglk-rs patch implements the glkunix library-state hooks
+     bool persistent_transcript = false;
+     std::optional<std::string> editor = std::nullopt;
+-    bool warn_on_v6 = true;
++    bool warn_on_v6 = false; // quengle
+     bool redirect_v6_windows = true;
+     bool disable_v6_hacks = false;
+     double v6_hack_max_scale = 4.0;
+diff --git a/terps/bocfel/osdep.cpp b/terps/bocfel/osdep.cpp
+index ecfc697..e9a8711 100644
+--- a/terps/bocfel/osdep.cpp
++++ b/terps/bocfel/osdep.cpp
+@@ -1047,7 +1047,12 @@ std::optional<std::string> zterp_os_rcfile(bool)
+ #ifndef have_zterp_os_autosave_name
+ std::optional<std::string> zterp_os_autosave_name()
+ {
++#ifdef __EMSCRIPTEN__
++    // quengle: emglken has no OS section and no filesystem; the path goes straight to its Dialog
++    return "/autosave/" + get_story_id();
++#else
+     return std::nullopt;
++#endif
+ }
+ #endif
+ 
+diff --git a/terps/bocfel/screen.cpp b/terps/bocfel/screen.cpp
+index c2f004d..914984b 100644
+--- a/terps/bocfel/screen.cpp
++++ b/terps/bocfel/screen.cpp
+@@ -5652,6 +5652,44 @@ void screen_load_scale_info()
+ #endif
+ 
+ #ifdef ZTERP_GLK_GRAPHICS
++#ifndef ZTERP_GLK_OVERLAY
++// quengle: bocfel 2.5.1's table, in the same banner-image coordinates arthur_image_pos() produces
++static std::optional<ImageGeometry> arthur_fixed_geom(glui32 pic)
++{
++    switch (pic) {
++    case 4:   case 7:   case 10:  case 11:  case 12:  case 13:  case 14:  case 15:
++    case 16:  case 18:  case 19:  case 20:  case 21:  case 22:  case 23:  case 24:
++    case 25:  case 26:  case 27:  case 28:  case 29:  case 30:  case 31:  case 32:
++    case 33:  case 34:  case 35:  case 36:  case 37:  case 38:  case 39:  case 40:
++    case 41:  case 42:  case 43:  case 44:  case 45:  case 46:  case 47:  case 48:
++    case 49:  case 50:  case 51:  case 52:  case 53:  case 55:  case 56:  case 57:
++    case 58:  case 59:  case 60:  case 61:  case 62:  case 63:  case 64:  case 65:
++    case 66:  case 67:  case 68:  case 69:  case 70:  case 71:  case 72:  case 73:
++    case 74:  case 75:  case 76:  case 77:  case 78:  case 81:  case 86:  case 89:
++    case 101: case 102: case 154: case 157: case 162: case 165: case 166: case 167:
++        return ImageGeometry(92, 7);
++    case 6:   return ImageGeometry(131, 54); // sword in stone
++    case 9:   return ImageGeometry(168, 51); // sword in stone (behind gravestone)
++    case 17:  return ImageGeometry(67, 6);   // parade area
++    case 80:  return ImageGeometry(39, 26);  // key on necklace (woman)
++    case 83:  return ImageGeometry(41, 23);  // key on necklace (demon)
++    case 88:  return ImageGeometry(121, 17); // boar (from south)
++    case 91:  return ImageGeometry(134, 34); // boar (from north, startled)
++    case 93:  return ImageGeometry(127, 22); // boar (charging)
++    case 95:  return ImageGeometry(141, 46); // gold egg
++    case 97:  return ImageGeometry(173, 31); // leprechaun
++    case 99:  return ImageGeometry(176, 28); // leprechaun (bottle)
++    case 104: return ImageGeometry(126, 33); // boar (from north)
++    case 156: return ImageGeometry(45, 28);  // gauntlet (in chamber)
++    case 158: return ImageGeometry(81, 13);  // tower door
++    case 161: return ImageGeometry(64, 35);  // gauntlet (through window)
++    case 163: return ImageGeometry(48, 6);   // flying
++    case 169: return ImageGeometry(9, 8);    // boar (dead)
++    }
++    return std::nullopt;
++}
++#endif
++
+ static std::optional<ImageGeometry> arthur_geom(glui32 pic, int x, int y)
+ {
+     switch (pic) {
+@@ -5677,6 +5715,15 @@ static std::optional<ImageGeometry> arthur_geom(glui32 pic, int x, int y)
+     // Stamps (placed by RT-UPDATE-PICT-WINDOW using invisible pictures).
+     case 6:  case 9:  case 80:  case 83:  case 88:  case 91:  case 93: case 95:
+     case 97: case 99: case 104: case 156: case 158: case 161: case 169:
++#ifndef ZTERP_GLK_OVERLAY
++        // quengle: without gargoyle's overlays the game measures window 2 wrong and centers rooms and stamps
++        // at negative (wrapped) coordinates. use the fixed positions bocfel 2.5.1 had for those
++        if (as_signed(x) < 1 || as_signed(y) < 1) {
++            if (auto fixed = arthur_fixed_geom(pic); fixed.has_value()) {
++                return fixed;
++            }
++        }
++#endif
+         return arthur_image_pos(x, y, ARTHUR_BANNER_IMAGE_X, ARTHUR_BANNER_IMAGE_Y);
+ 
+     // All map images (106-149) except the map background itself (137).
+@@ -6625,13 +6672,15 @@ void zshogun_menu()
+             auto addr = word(table + ((i + 1) * 2));
+             int len = byte(addr++);
+             ZASSERT(addr + len <= header.static_end, "menu table out of bounds (0x%lx to 0x%lx)", static_cast<unsigned long>(addr), static_cast<unsigned long>(addr + len));
+-            std::stringstream ss;
+-            ss << static_cast<char>(ordinals.at(i)) << ". ";
+-            ss.write(reinterpret_cast<char *>(&memory[addr]), len);
++            // quengle: std::string, not std::stringstream; `ss << char` aborts in emglken's wasm (null call_indirect)
++            std::string ss;
++            ss += static_cast<char>(ordinals.at(i));
++            ss += ". ";
++            ss.append(reinterpret_cast<char *>(&memory[addr]), len);
+             if (zargs[3] == i + 1) {
+-                ss << "[default]";
++                ss += "[default]";
+             }
+-            for (const auto &c : ss.str()) {
++            for (const auto &c : ss) {
+                 put_char(c);
+             }
+             put_char(ZSCII_NEWLINE);
+@@ -7074,7 +7123,8 @@ void screen_read_bfhs(IO &io, SaveType savetype)
+ 
+     ScopeGuard guard([&banners, &saved, &write] {
+         if (banners) {
+-            write("[End of history playback]\n\n");
++            // quengle: no marker, the replay is meant to be seamless
++            write("\n");
+         }
+         *mainwin = saved;
+         set_window_style(mainwin);
+@@ -7186,6 +7236,28 @@ void screen_read_bfhs(IO &io, SaveType savetype)
+     }
+ }
+ 
++// quengle: the adaptive palette's base picture (current_palette) isn't in any other save state, so APal pictures
++// drawn after an autorestore came out unmapped, i.e. in the wrong colors
++IFF::TypeID screen_write_lpal(IO &io)
++{
++#ifdef ZTERP_GLK_GRAPHICS
++    if (current_palette.has_value()) {
++        io.write32(*current_palette);
++        return IFF::TypeID("LPal");
++    }
++#endif
++    return IFF::TypeID();
++}
++
++void screen_read_lpal(IO &io, uint32_t size)
++{
++#ifdef ZTERP_GLK_GRAPHICS
++    if (size == 4) {
++        current_palette = io.read32();
++    }
++#endif
++}
++
+ IFF::TypeID screen_write_bfts(IO &io)
+ {
+     if (!options.persistent_transcript || !perstransio.has_value()) {
+diff --git a/terps/bocfel/screen.h b/terps/bocfel/screen.h
+index 4482d0f..609f958 100644
+--- a/terps/bocfel/screen.h
++++ b/terps/bocfel/screen.h
+@@ -127,6 +127,8 @@ void screen_read_bfhs(IO &io, SaveType savetype);
+ IFF::TypeID screen_write_bfhs(IO &io);
+ void screen_read_bfts(IO &io, uint32_t size);
+ IFF::TypeID screen_write_bfts(IO &io);
++IFF::TypeID screen_write_lpal(IO &io); // quengle
++void screen_read_lpal(IO &io, uint32_t size); // quengle
+ void screen_save_persistent_transcript();
+ void screen_show_persistent_transcript();
+ 
+diff --git a/terps/bocfel/stack.cpp b/terps/bocfel/stack.cpp
+index 63adecc..9c46312 100644
+--- a/terps/bocfel/stack.cpp
++++ b/terps/bocfel/stack.cpp
+@@ -760,6 +760,7 @@ static void save_quetzal(IO &savefile, SaveType savetype, SaveOpcode saveopcode,
+         if (!on_save_stack) {
+             write_chunk(savefile, screen_write_bfhs);
+             write_chunk(savefile, screen_write_bfts);
++            write_chunk(savefile, screen_write_lpal); // quengle
+             write_chunk(savefile, meta_write_bfnt);
+         }
+ 
+@@ -1232,7 +1233,8 @@ static bool restore_quetzal(const std::shared_ptr<IO> &savefile, SaveType savety
+             // the save file) unless this is disabled by the -H option.
+             // We always redisplay after an autosave, unless we’re doing
+             // a library-state autosave, in which case we don’t need to.
+-            if (savetype == SaveType::Autosave || !options.disable_history_playback) {
++            // quengle: not for glk-state autosaves: the host puts the window text back itself
++            if (savetype == SaveType::Autosave || (savetype != SaveType::AutosaveLib && !options.disable_history_playback)) {
+                 try {
+                     long start = iff->io()->tell();
+ 
+@@ -1254,6 +1256,10 @@ static bool restore_quetzal(const std::shared_ptr<IO> &savefile, SaveType savety
+             screen_read_bfts(*iff->io(), size);
+         }
+ 
++        if (iff->find(IFF::TypeID("LPal"), size)) { // quengle
++            screen_read_lpal(*iff->io(), size);
++        }
++
+         if (is_bfzs && !is_bfms) {
+             // This must be the last restore call, since it can ultimately
+             // wind up modifying the screen state in an irreversible way.
