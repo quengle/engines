@@ -1,47 +1,50 @@
 # Quengle engines
 
 The interpreter engines that [Quengle](https://quengle.app), an interactive fiction player for iPad and Mac, runs as
-WebAssembly, with the changes Quengle makes to them. Quengle loads each engine as a separate `.wasm` module in a web
-view and talks to it through Glk messages; this repository is how those modules are built.
+WebAssembly. Quengle loads each engine as a separate `.wasm` module in a web view and talks to it through Glk
+messages; this repository builds those modules.
 
-`Scripts/bocfel/build.sh` fetches the upstream sources at fixed versions, applies the patches in this folder and
-builds every engine with Docker:
+## Sources
 
-- [emglken](https://github.com/curiousdannii/emglken) `v0.7.2` (its build setup, RemGlk-rs, TADS, Hugo)
-- [garglk](https://github.com/garglk/garglk) at commit `6d6a8ca1ea7c134b6a95fc91ae7728078425b1aa` (Bocfel and the
-  terps in `garglk/terps`)
+Quengle's changes live in forks of the upstream projects, each on a branch named `quengle`: the upstream commit
+Quengle builds from, plus Quengle's changes as separate commits (general fixes first, Quengle-specific ones marked
+as such).
 
-| Engine | Plays | License | Patch |
-|---|---|---|---|
-| Bocfel | Z-code version 6 | MIT | `garglk.patch` |
-| TADS | TADS 2 and 3 | TADS freeware license | `tads.patch` |
-| Hugo | Hugo | BSD-2-Clause | `hugo.patch`, `emglken.patch` |
-| Magnetic | Magnetic Scrolls | GPL-2.0 | `magnetic.patch` |
-| ScottFree (Spatterlight's) | Scott Adams | GPL-2.0 | `scott.patch` |
-| TaylorMade (Spatterlight's) | Adventure Soft UK | GPL-2.0 | `taylor.patch` |
-| Level 9 | Level 9 | GPL-2.0 | `level9.patch` |
-| Scarier (Spatterlight's) | ADRIFT 3.9, 4 and 5 | GPL-2.0 | `scarier.patch` |
+| Fork | Upstream | Engines |
+|---|---|---|
+| [quengle/emglken](https://github.com/quengle/emglken) | [curiousdannii/emglken](https://github.com/curiousdannii/emglken) `v0.7.2` | build setup; its submodules point at the forks below |
+| [quengle/garglk](https://github.com/quengle/garglk) | [garglk/garglk](https://github.com/garglk/garglk) `6d6a8ca` | Bocfel, Magnetic, ScottFree, TaylorMade, Level 9, Scarier (one branch per engine: `quengle-bocfel` …) |
+| [quengle/remglk-rs](https://github.com/quengle/remglk-rs) | [curiousdannii/remglk-rs](https://github.com/curiousdannii/remglk-rs) `34e0ed9` | RemGlk-rs (the Glk library; Glk state save/restore for autosave) |
+| [quengle/tads-runner](https://github.com/quengle/tads-runner) | [tads-intfic/tads-runner](https://github.com/tads-intfic/tads-runner) `82c3438` | TADS 2 and 3 |
+| [quengle/hugo-unix](https://github.com/quengle/hugo-unix) | [hugoif/hugo-unix](https://github.com/hugoif/hugo-unix) `df0ce19` | Hugo |
 
-`emglken.patch` (build setup, new targets) and `remglk.patch` (RemGlk-rs: Glk library state for autosave) are shared
-by all of them. Each engine's own license and copyright notices are in its upstream source; the patches are under the
-same license as the code they change.
+| Engine | Plays | License |
+|---|---|---|
+| Bocfel | Z-code version 6 | MIT |
+| TADS | TADS 2 and 3 | TADS freeware license |
+| Hugo | Hugo | BSD-2-Clause |
+| Magnetic | Magnetic Scrolls | GPL-2.0 |
+| ScottFree (Spatterlight's) | Scott Adams | GPL-2.0 |
+| TaylorMade (Spatterlight's) | Adventure Soft UK | GPL-2.0 |
+| Level 9 | Level 9 | GPL-2.0 |
+| Scarier (Spatterlight's) | ADRIFT 3.9, 4 and 5 | GPL-2.0 |
 
-What the patches do, in short: autosave at each turn and continue without the opening screens (so a game picks up
-where you left it), Glk library state saved and restored with it, and the fixes each engine needed to run inside
-emglken (details at the top of `build.sh` and in each patch).
+Each engine's license and copyright notices are in its source; Quengle's changes are under the same license as the
+code they change.
 
 ## Building
 
-Needs Docker. From the repository root:
+Needs Docker. From this repository:
 
 ```sh
-Scripts/bocfel/build.sh     # first run builds the image and the toolchains: it takes a while
-Scripts/bocfel/clean.sh     # removes build/emglken and the image
+./build.sh     # first run builds the image and the toolchains: it takes a while
+./clean.sh     # removes build/emglken and the image
 ```
 
-The `.wasm` and `.js` files land in `vendor/emglken/`.
+`build.sh` clones `quengle/emglken` at the commit Quengle ships (`EMGLKEN_REF`) with its submodules and builds every
+engine; the `.wasm` and `.js` files land in `vendor/emglken/`. Inside a Quengle checkout, where this repository is
+`Scripts/bocfel`, they go to Quengle's own `vendor/emglken/`.
 
-## Source
+The complete source for each release of Quengle is also attached to this repository's releases.
 
-The complete patched source trees for each release of Quengle are attached to this repository's releases. Quengle's
-own code is not public yet; its interpreters of its own (Quill/PAW, GAC) are MIT/BSD-licensed and not covered here.
+Quengle's own code is not public yet; its own interpreters (Quill/PAW, GAC) are MIT/BSD-licensed and not covered here.
