@@ -11,7 +11,7 @@ set -euo pipefail
 
 EMGLKEN_REPO=https://github.com/quengle/emglken.git
 # the emglken fork's quengle branch at the commit Quengle ships; bump to rebuild from newer fork commits
-EMGLKEN_REF=674ca2f38291b815358d9dd873aff11c3d243a3c
+EMGLKEN_REF=c4d9ef6338f97dc73bb8db5368971ef3723f2bbc
 here="$(cd "$(dirname "$0")" && pwd)"
 # Scripts/bocfel inside Quengle: build into Quengle's tree, as before
 if [ -d "$here/../../Quengle.xcodeproj" ]; then root="$(cd "$here/../.." && pwd)"; else root="$here"; fi
