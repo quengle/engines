@@ -13,7 +13,7 @@ as such).
 | Fork | Upstream | Engines |
 |---|---|---|
 | [quengle/emglken](https://github.com/quengle/emglken) | [curiousdannii/emglken](https://github.com/curiousdannii/emglken) `v0.7.2` | build setup; its submodules point at the forks below |
-| [quengle/garglk](https://github.com/quengle/garglk) | [garglk/garglk](https://github.com/garglk/garglk) `6d6a8ca` | Bocfel, Magnetic, ScottFree, TaylorMade, Level 9, Scarier (one branch per engine: `quengle-bocfel` …) |
+| [quengle/garglk](https://github.com/quengle/garglk) | [garglk/garglk](https://github.com/garglk/garglk) `6d6a8ca` | Bocfel, Magnetic, ScottFree, TaylorMade, Plus, AGiliTy, Level 9, Scarier (one branch per engine: `quengle-bocfel` …; ScottFree, TaylorMade and Plus from Spatterlight `4b5aba4`) |
 | [quengle/remglk-rs](https://github.com/quengle/remglk-rs) | [curiousdannii/remglk-rs](https://github.com/curiousdannii/remglk-rs) `34e0ed9` | RemGlk-rs (the Glk library; Glk state save/restore for autosave) |
 | [quengle/tads-runner](https://github.com/quengle/tads-runner) | [tads-intfic/tads-runner](https://github.com/tads-intfic/tads-runner) `82c3438` | TADS 2 and 3 |
 | [quengle/hugo-unix](https://github.com/quengle/hugo-unix) | [hugoif/hugo-unix](https://github.com/hugoif/hugo-unix) `df0ce19` | Hugo |
@@ -26,6 +26,8 @@ as such).
 | Magnetic | Magnetic Scrolls | GPL-2.0 |
 | ScottFree (Spatterlight's) | Scott Adams | GPL-2.0 |
 | TaylorMade (Spatterlight's) | Adventure Soft UK | GPL-2.0 |
+| Plus (Spatterlight's) | Scott Adams Graphic Adventures Plus | GPL-2.0 |
+| AGiliTy | AGT | GPL-2.0 |
 | Level 9 | Level 9 | GPL-2.0 |
 | Scarier (Spatterlight's) | ADRIFT 3.9, 4 and 5 | GPL-2.0 |
 

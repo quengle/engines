@@ -1,7 +1,7 @@
 #!/bin/bash
 # builds the engines Quengle runs as WebAssembly: bocfel.wasm (Z-code v6), tads.wasm (TADS 2/3), hugo.wasm, and the
-# GPL-2 ones: magnetic.wasm (Magnetic Scrolls), scott.wasm (Scott Adams), taylor.wasm (TaylorMade), level9.wasm
-# (Level 9), scarier.wasm (ADRIFT). sources: Quengle's emglken fork (branch quengle) with its submodules, which point
+# GPL-2 ones: magnetic.wasm (Magnetic Scrolls), scott.wasm (Scott Adams), taylor.wasm (TaylorMade), plus.wasm
+# (S.A.G.A. Plus), agility.wasm (AGT), level9.wasm (Level 9), scarier.wasm (ADRIFT). sources: Quengle's emglken fork (branch quengle) with its submodules, which point
 # at Quengle's forks of garglk, remglk-rs, tads-runner and hugo-unix; each fork's quengle branch is upstream plus
 # Quengle's changes as separate commits (see README.md).
 # in a Quengle checkout (this repo as Scripts/bocfel) the output goes to Quengle's vendor/emglken; on its own, to
@@ -11,7 +11,7 @@ set -euo pipefail
 
 EMGLKEN_REPO=https://github.com/quengle/emglken.git
 # the emglken fork's quengle branch at the commit Quengle ships; bump to rebuild from newer fork commits
-EMGLKEN_REF=895167eb60487c01a7b440dfc24839012905dde4
+EMGLKEN_REF=351dc3201a469668c248fc648c3151f145c27ef9
 here="$(cd "$(dirname "$0")" && pwd)"
 # Scripts/bocfel inside Quengle: build into Quengle's tree, as before
 if [ -d "$here/../../Quengle.xcodeproj" ]; then root="$(cd "$here/../.." && pwd)"; else root="$here"; fi
@@ -42,13 +42,14 @@ docker run --rm -t -u "$(id -u):$(id -g)" \
     "$tag" /bin/bash -c -e "
         RUSTFLAGS=-Csymbol-mangling-version=v0 cargo build --release --target=wasm32-unknown-emscripten
         emcmake cmake -DCMAKE_BUILD_TYPE=Release -S . -B build
-        emmake make -j\$(nproc) --no-print-directory -C build bocfel tads hugo magnetic scott taylor level9 scarier
+        emmake make -j\$(nproc) --no-print-directory -C build bocfel tads hugo magnetic scott taylor plus agility level9 scarier
     "
 
 mkdir -p "$root/vendor/emglken"
 cp "$src/build/bocfel.js" "$src/build/bocfel.wasm" "$src/build/tads.js" "$src/build/tads.wasm" "$src/build/hugo.js" "$src/build/hugo.wasm" \
     "$src/build/magnetic.js" "$src/build/magnetic.wasm" "$src/build/scott.js" "$src/build/scott.wasm" \
-    "$src/build/taylor.js" "$src/build/taylor.wasm" \
+    "$src/build/taylor.js" "$src/build/taylor.wasm" "$src/build/plus.js" "$src/build/plus.wasm" \
+    "$src/build/agility.js" "$src/build/agility.wasm" \
     "$src/build/level9.js" "$src/build/level9.wasm" "$src/build/scarier.js" "$src/build/scarier.wasm" "$root/vendor/emglken/"
-echo "copied bocfel, tads, hugo, magnetic, scott, taylor, level9 + scarier into $root/vendor/emglken"
+echo "copied bocfel, tads, hugo, magnetic, scott, taylor, plus, agility, level9 + scarier into $root/vendor/emglken"
 echo "in Quengle: bump the rebuilt engines' versions in Engine.swift"
