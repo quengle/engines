@@ -43,8 +43,9 @@ Needs Docker. From this repository:
 ./clean.sh     # removes build/emglken and the image
 ```
 
-`build.sh` clones `quengle/emglken` at the commit Quengle ships (`EMGLKEN_REF`) with its submodules and builds every
-engine; the `.wasm` and `.js` files land in `vendor/emglken/`. Inside a Quengle checkout, where this repository is
+`build.sh` clones `quengle/emglken` at the commit Quengle ships (`EMGLKEN_REF`) with its submodules and builds the
+ten engines above (targets `bocfel tads hugo magnetic scott taylor plus agility level9 scarier`; the fork's other
+targets, such as glulxe, git and scare, aren't built); the `.wasm` and `.js` files land in `vendor/emglken/`. Inside a Quengle checkout, where this repository is
 `Scripts/bocfel`, they go to Quengle's own `vendor/emglken/`.
 
 The complete source for each release of Quengle is also attached to this repository's releases.
