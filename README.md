@@ -8,7 +8,8 @@ messages; this repository builds those modules.
 
 Quengle's changes live in forks of the upstream projects, each on a branch named `quengle`: the upstream commit
 Quengle builds from, plus Quengle's changes as separate commits (general fixes first, Quengle-specific ones marked
-as such).
+as such). TADS now builds from `quengle-html` branches of emglken, remglk-rs and tads-runner, which add
+Spatterlight's HTML TADS layer.
 
 | Fork | Upstream | Engines |
 |---|---|---|

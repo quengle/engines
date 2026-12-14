@@ -1,7 +1,7 @@
 #!/bin/bash
 # builds the engines Quengle runs as WebAssembly: bocfel.wasm (Z-code v6), tads.wasm (TADS 2/3), hugo.wasm, and the
 # GPL-2 ones: magnetic.wasm (Magnetic Scrolls), scott.wasm (Scott Adams), taylor.wasm (TaylorMade), plus.wasm
-# (S.A.G.A. Plus), agility.wasm (AGT), level9.wasm (Level 9), scarier.wasm (ADRIFT). sources: Quengle's emglken fork (branch quengle) with its submodules, which point
+# (S.A.G.A. Plus), agility.wasm (AGT), level9.wasm (Level 9), scarier.wasm (ADRIFT). sources: Quengle's emglken fork (branch quengle-html) with its submodules, which point
 # at Quengle's forks of garglk, remglk-rs, tads-runner and hugo-unix; each fork's quengle branch is upstream plus
 # Quengle's changes as separate commits (see README.md).
 # in a Quengle checkout (this repo as Scripts/bocfel) the output goes to Quengle's vendor/emglken; on its own, to
@@ -10,8 +10,9 @@
 set -euo pipefail
 
 EMGLKEN_REPO=https://github.com/quengle/emglken.git
-# the emglken fork's quengle branch at the commit Quengle ships; bump to rebuild from newer fork commits
-EMGLKEN_REF=351dc3201a469668c248fc648c3151f145c27ef9
+# the emglken fork at the commit Quengle ships (branch quengle-html: tads with spatterlight's html layer); bump to
+# rebuild from newer fork commits
+EMGLKEN_REF=fe8435c2900b486d19d11228b585b9021cc56fe5
 here="$(cd "$(dirname "$0")" && pwd)"
 # Scripts/bocfel inside Quengle: build into Quengle's tree, as before
 if [ -d "$here/../../Quengle.xcodeproj" ]; then root="$(cd "$here/../.." && pwd)"; else root="$here"; fi
