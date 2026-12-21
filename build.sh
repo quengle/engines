@@ -12,7 +12,7 @@ set -euo pipefail
 EMGLKEN_REPO=https://github.com/quengle/emglken.git
 # the emglken fork at the commit Quengle ships (branch quengle-html: tads with spatterlight's html layer); bump to
 # rebuild from newer fork commits
-EMGLKEN_REF=dff23ffd09460fc4330808d277a25ca4074bc33b
+EMGLKEN_REF=46f4e77b942bb706c311d56c9189615c18a70b6d
 here="$(cd "$(dirname "$0")" && pwd)"
 # Scripts/bocfel inside Quengle: build into Quengle's tree, as before
 if [ -d "$here/../../Quengle.xcodeproj" ]; then root="$(cd "$here/../.." && pwd)"; else root="$here"; fi
