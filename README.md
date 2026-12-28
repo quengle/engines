@@ -15,7 +15,7 @@ one `build.sh` builds.
 | Fork | Upstream | Engines |
 |---|---|---|
 | [quengle/emglken](https://github.com/quengle/emglken) | [curiousdannii/emglken](https://github.com/curiousdannii/emglken) `v0.7.2` | build setup; its submodules point at the forks below |
-| [quengle/garglk](https://github.com/quengle/garglk) | [garglk/garglk](https://github.com/garglk/garglk) `6d6a8ca` | Bocfel, Magnetic, ScottFree, TaylorMade, Plus, AGiliTy, Scarier (one branch per engine: `quengle-bocfel` …; ScottFree, TaylorMade and Plus from Spatterlight `4b5aba4`) |
+| [quengle/garglk](https://github.com/quengle/garglk) | [garglk/garglk](https://github.com/garglk/garglk) `6d6a8ca` | Bocfel, ScottFree, TaylorMade, Plus, AGiliTy, Scarier (one branch per engine: `quengle-bocfel` …; ScottFree, TaylorMade and Plus from Spatterlight `4b5aba4`) |
 | [quengle/remglk-rs](https://github.com/quengle/remglk-rs) | [curiousdannii/remglk-rs](https://github.com/curiousdannii/remglk-rs) `34e0ed9` | RemGlk-rs (the Glk library; Glk state save/restore for autosave) |
 | [quengle/tads-runner](https://github.com/quengle/tads-runner) | [tads-intfic/tads-runner](https://github.com/tads-intfic/tads-runner) `82c3438` | TADS 2 and 3 |
 | [quengle/hugo-unix](https://github.com/quengle/hugo-unix) | [hugoif/hugo-unix](https://github.com/hugoif/hugo-unix) `df0ce19` | Hugo |
@@ -26,9 +26,8 @@ one `build.sh` builds.
 | Bocfel | Z-code version 6 | MIT |
 | TADS | TADS 2 and 3 | TADS freeware license |
 | Hugo | Hugo | BSD-2-Clause |
-| Magnetic | Magnetic Scrolls | GPL-2.0 |
 | dMagnetic | Magnetic Scrolls (dMagnetic2) | BSD-2-Clause |
-| ScottFree (Spatterlight's) | Scott Adams | GPL-2.0 |
+| ScottFree (Spatterlight's) | Scott Adams | GPL-2.0 or later; `apple2_vector_draw.c` GPL-3.0 or later |
 | TaylorMade (Spatterlight's) | Adventure Soft UK | GPL-2.0 |
 | Plus (Spatterlight's) | Scott Adams Graphic Adventures Plus | GPL-2.0 |
 | AGiliTy | AGT | GPL-2.0 |
@@ -48,8 +47,8 @@ Needs Docker. From this repository:
 ```
 
 `build.sh` clones `quengle/emglken` at the commit Quengle ships (`EMGLKEN_REF`) with its submodules and builds the
-eleven engines above (targets `bocfel tads hugo magnetic dmagnetic scott taylor plus agility qlevel9 scarier`; the fork's other
-targets, such as glulxe, git and scare, aren't built); the `.wasm` and `.js` files land in `vendor/emglken/`. Inside a Quengle checkout, where this repository is
+ten engines above (targets `bocfel tads hugo dmagnetic scott taylor plus agility qlevel9 scarier`; the fork's other
+targets, such as glulxe, git, magnetic and scare, aren't built); the `.wasm` and `.js` files land in `vendor/emglken/`. Inside a Quengle checkout, where this repository is
 `Scripts/bocfel`, they go to Quengle's own `vendor/emglken/`.
 
 The complete source for each release of Quengle is also attached to this repository's releases.
